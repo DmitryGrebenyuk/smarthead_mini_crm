@@ -23,7 +23,6 @@ class TicketService
 
     public function createTicket(array $data): Ticket
     {
-        // Бизнес-правило: нельзя отправлять более одной заявки в сутки
         $exists = Ticket::where('customer_id', $data['customer_id'])
             ->whereDate('created_at', Carbon::today())
             ->exists();
@@ -32,7 +31,6 @@ class TicketService
             throw new \Exception('You can submit only one ticket per day.');
         }
 
-        // Делегируем запись в базу репозиторию
         return $this->repository->create($data);
     }
 
