@@ -37,4 +37,11 @@ class TicketController extends Controller
             ], 400);
         }
     }
+
+    public function statistics(): JsonResponse
+    {
+        $stats = $this->service->getStatistics();
+        return response()->json($stats);
+    }
+
 }

@@ -4,6 +4,7 @@ namespace App\Repositories;
 
 use App\Models\Ticket;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Carbon;
 
 class TicketRepository
 {
@@ -42,5 +43,28 @@ class TicketRepository
     public function byStatus(string $status): Collection
     {
         return $this->model->where('status', $status)->with('customer')->get();
+    }
+
+    public function countForToday(): int
+    {
+        return $this->model->whereDate('created_at', Carbon::today())->count();
+    }
+
+    public function countForWeek(): int
+    {
+        $startOfWeek = Carbon::now()->startOfWeek();
+        $endOfWeek = Carbon::now()->endOfWeek();
+
+        return $this->model
+            ->whereBetween('created_at', [$startOfWeek, $endOfWeek])
+            ->count();
+    }
+
+    public function countForMonth(): int
+    {
+        return $this->model
+            ->whereMonth('created_at', Carbon::now()->month)
+            ->whereYear('created_at', Carbon::now()->year)
+            ->count();
     }
 }

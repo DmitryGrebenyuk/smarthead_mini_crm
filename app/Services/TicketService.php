@@ -74,4 +74,13 @@ class TicketService
     {
         return $this->repository->byStatus($status);
     }
+
+    public function getStatistics(): array
+    {
+        return [
+            'today' => $this->repository->countForToday(),
+            'week'  => $this->repository->countForWeek(),
+            'month' => $this->repository->countForMonth(),
+        ];
+    }
 }
