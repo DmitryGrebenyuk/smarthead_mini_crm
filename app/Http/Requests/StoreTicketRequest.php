@@ -22,9 +22,14 @@ class StoreTicketRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'customer_id' => ['required', 'exists:customers,id'],
-            'subject'     => ['required', 'string', 'max:255'],
-            'message'     => ['required', 'string'],
+            'customer_name'  => ['required', 'string', 'max:255'],
+            'customer_email' => ['required', 'email', 'max:255'],
+            'customer_phone' => ['required', 'regex:/^\+[1-9]\d{1,14}$/'],
+
+            'subject' => ['required', 'string', 'max:255'],
+            'message' => ['required', 'string'],
+
+            'attachments.*' => ['file', 'max:5120'],
         ];
     }
 }

@@ -24,8 +24,17 @@ class TicketController extends Controller
 
     public function store(StoreTicketRequest $request): JsonResponse
     {
-        $ticket = $this->service->createTicket($request->validated());
+        try {
+            $ticket = $this->service->createTicket(
+                $request->validated(),
+                $request->file('files', [])
+            );
 
-        return response()->json($ticket, 201);
+            return response()->json($ticket, 201);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => $e->getMessage()
+            ], 400);
+        }
     }
 }

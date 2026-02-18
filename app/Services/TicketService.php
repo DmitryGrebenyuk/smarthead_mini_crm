@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Customer;
 use App\Repositories\TicketRepository;
 use App\Models\Ticket;
 use Illuminate\Support\Collection;
@@ -21,17 +22,39 @@ class TicketService
         return $this->repository->all();
     }
 
-    public function createTicket(array $data): Ticket
+    public function createTicket(array $data, array $files = []): Ticket
     {
-        $exists = Ticket::where('customer_id', $data['customer_id'])
+        $customer = Customer::firstOrCreate(
+            ['email' => $data['customer_email']], // уникальность только по email
+            [
+                'name'  => $data['customer_name'],
+                'phone' => $data['customer_phone'],
+            ]
+        );
+
+        if ($customer->wasRecentlyCreated === false && $customer->phone !== $data['customer_phone']) {
+            $customer->phone = $data['customer_phone'];
+            $customer->save();
+        }
+
+        $exists = Ticket::where('customer_id', $customer->id)
             ->whereDate('created_at', Carbon::today())
             ->exists();
-
         if ($exists) {
             throw new \Exception('You can submit only one ticket per day.');
         }
 
-        return $this->repository->create($data);
+        $ticket = $this->repository->create([
+            'customer_id' => $customer->id,
+            'subject'     => $data['subject'],
+            'message'     => $data['message'],
+        ]);
+
+        foreach ($files as $file) {
+            $ticket->addMedia($file)->toMediaCollection('attachments');
+        }
+
+        return $ticket;
     }
 
     public function updateStatus(Ticket $ticket, string $status): bool
