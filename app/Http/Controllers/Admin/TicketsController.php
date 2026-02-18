@@ -5,11 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Ticket;
 use Illuminate\Http\Request;
+use App\Services\TicketService;
 
 class TicketsController extends Controller
 {
 
-    public function index(Request $request)
+    public function index(Request $request, TicketService $service)
     {
         $query = Ticket::with('customer');
 
@@ -35,7 +36,9 @@ class TicketsController extends Controller
 
         $tickets = $query->orderBy('created_at', 'desc')->paginate(20);
 
-        return view('admin.tickets.index', compact('tickets'));
+        $stats = $service->getStatistics();
+
+        return view('admin.tickets.index', compact('tickets', 'stats'));
     }
 
     public function show(Ticket $ticket)

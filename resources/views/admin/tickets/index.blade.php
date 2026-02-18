@@ -3,6 +3,35 @@
 @section('content')
     <h1>Tickets</h1>
 
+    <div class="row mb-4">
+        <div class="col-md-4 mb-1">
+            <div class="card text-center">
+                <div class="card-body py-1">
+                    <h6 class="text-muted mb-1">Today</h6>
+                    <h4 class="mb-0">{{ $stats['today'] }}</h4>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-1">
+            <div class="card text-center">
+                <div class="card-body py-1">
+                    <h6 class="text-muted mb-1">Week</h6>
+                    <h4 class="mb-0">{{ $stats['week'] }}</h4>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-1">
+            <div class="card text-center">
+                <div class="card-body py-1">
+                    <h6 class="text-muted mb-1">Month</h6>
+                    <h4 class="mb-0">{{ $stats['month'] }}</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <form method="GET" class="row g-3 mb-4">
         <div class="col">
             <input type="text" name="email" value="{{ request('email') }}" class="form-control" placeholder="Customer email">
