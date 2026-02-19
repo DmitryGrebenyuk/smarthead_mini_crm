@@ -23,10 +23,10 @@ class TicketFactory extends Factory
         $statuses = ['new', 'in_progress', 'done'];
 
         return [
-            'customer_id'        => Customer::inRandomOrder()->first()->id,
-            'subject'            => $this->faker->sentence(4),
-            'message'            => $this->faker->paragraph(2),
-            'status'             => $this->faker->randomElement($statuses),
+            'customer_id' => Customer::factory(),
+            'subject' => $this->faker->sentence(4),
+            'message' => $this->faker->paragraph(2),
+            'status' => $this->faker->randomElement($statuses),
             'manager_replied_at' => $this->faker->optional()->dateTimeBetween('-10 days', 'now'),
         ];
     }

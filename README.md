@@ -1,66 +1,297 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Smarthead Mini CRM
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Мини-CRM система для сбора и обработки заявок с сайта через универсальный iframe-виджет.
 
-## About Laravel
+Проект реализует полный цикл работы с заявками:
+- получение данных с внешних сайтов через виджет
+- сохранение клиентов и заявок
+- загрузку файлов
+- административную обработку заявок
+- статистику обращений
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Общая архитектура
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Проект построен на Laravel с соблюдением принципов:
 
-## Learning Laravel
+- SOLID
+- MVC
+- DRY
+- KISS
+- PSR-12
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Логика разделена на уровни:
+Controller → Service → Repository → Model
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+Контроллеры содержат только обработку HTTP-запросов.  
+Бизнес-логика вынесена в сервисы.  
+Работа с БД — через репозитории.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-## Laravel Sponsors
+## Основные сущности
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+### User
+Менеджеры системы.
 
-### Premium Partners
+Поля:
+- name
+- email
+- password
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+Роли реализованы через пакет **spatie/laravel-permission**.
 
-## Contributing
+---
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### Customer
+Клиенты, отправляющие заявки.
 
-## Code of Conduct
+Поля:
+- name
+- phone (формат E.164)
+- email
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+---
 
-## Security Vulnerabilities
+### Ticket
+Заявка клиента.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Поля:
+- customer_id
+- subject
+- message
+- status
+- manager_replied_at
 
-## License
+Статусы:
+- new
+- in_progress
+- done
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+---
+
+### File
+Файлы заявки.
+
+Реализовано через:
+spatie/laravel-medialibrary
+
+Файлы привязываются напрямую к модели Ticket.
+
+---
+
+### Виджет обратной связи
+Реализован отдельной Blade-страницей:
+/widget
+
+Функционал:
+- форма отправки заявки
+- AJAX отправка в API
+- обработка ошибок
+- отображение успешной отправки
+- готовность для встраивания через iframe
+
+Пример подключения:
+```html
+<iframe 
+    src="http://your-domain.com/widget"
+    width="100%"
+    height="600"
+    frameborder="0">
+</iframe>
+```
+---
+
+## API
+Все ответы API оформлены через API Resources.
+
+**Создание заявки**
+POST /api/tickets
+Параметры:
+customer_name
+customer_email
+customer_phone
+subject
+message
+files[] (optional)
+
+Валидация реализована через FormRequest.
+Ограничение: не более одной заявки в сутки с одного email.
+
+*Пример*
+Request (JSON):
+{
+"customer_name": "Иван Иванов",
+"customer_email": "ivan@example.com",
+"customer_phone": "+380501234567",
+"subject": "Вопрос о продукте",
+"message": "Подскажите, как подключить виджет?",
+"files": []  // Опционально, можно отправлять файлы
+}
+
+Response (201 Created):
+{
+"id": 12,
+"customer_id": 3,
+"subject": "Вопрос о продукте",
+"message": "Подскажите, как подключить виджет?",
+"status": "new",
+"manager_replied_at": null,
+"created_at": "2026-02-19T16:00:00",
+"updated_at": "2026-02-19T16:00:00"
+}
+
+Response (400 Bad Request, если заявка уже есть за день):
+{
+"message": "You can submit only one ticket per day."
+}
+
+**Статистика заявок**
+GET /api/tickets/statistics
+Возвращает:
+- количество за сутки
+- количество за неделю
+- количество за месяц
+Расчёт выполнен через Carbon и Eloquent scopes.
+
+*Пример*
+Response (200 OK):
+{
+"today": 5,
+"week": 23,
+"month": 87
+}
+
+**Список заявок (для админки, авторизация обязательна)**
+GET /api/tickets
+
+Query Parameters (опционально):
+- status — фильтр по статусу: new, in_progress, done
+- email — фильтр по email клиента
+- phone — фильтр по телефону клиента
+- date_from — фильтр по дате создания с
+- date_to — фильтр по дате создания до
+
+*Пример*
+[
+    {
+        "id": 12,
+        "customer": {
+            "id": 3,
+            "name": "Иван Иванов",
+            "email": "ivan@example.com",
+            "phone": "+380501234567"
+        },
+        "subject": "Вопрос о продукте",
+        "message": "Подскажите, как подключить виджет?",
+        "status": "new",
+        "manager_replied_at": null,
+        "created_at": "2026-02-19T16:00:00"
+    },
+    {
+        "id": 11,
+        "customer": {
+            "id": 4,
+            "name": "Мария Петрова",
+            "email": "maria@example.com",
+            "phone": "+380501112233"
+        },
+        "subject": "Проблема с оплатой",
+        "message": "Оплата не проходит",
+        "status": "in_progress",
+        "manager_replied_at": "2026-02-19T14:30:00",
+        "created_at": "2026-02-18T09:15:00"
+    }
+]
+
+---
+
+## Административная панель
+Доступ только для пользователей с ролью manager
+Раздел:
+/admin/tickets
+
+Функционал:
+- список заявок
+- фильтрация:
+  - email
+  - телефон
+  - статус
+  - диапазон дат
+- просмотр деталей заявки
+- просмотр прикреплённых файлов
+- изменение статуса заявки
+- блок статистики (сутки / неделя / месяц)
+
+Интерфейс реализован на Blade + Bootstrap.
+
+---
+
+## Тестовые данные
+Проект содержит:
+- migrations
+- factories
+- seeders
+Генерируются:
+- менеджеры
+- клиенты
+- заявки
+Запуск:
+php artisan migrate:fresh --seed
+
+Тестовые учетные записи
+Менеджер (доступ к админке)
+Email: manager@example.com
+Пароль: password
+
+Обычный пользователь (только виджет)
+Email: user@example.com
+Пароль: password
+
+Примечание: Роли назначены через spatie/laravel-permission. Менеджер имеет доступ к маршрутам /admin/*, обычный пользователь видит только виджет /widget.
+
+---
+
+## Установка проекта
+1. Установка зависимостей
+   composer install
+2. Настройка окружения
+   cp .env.example .env
+   php artisan key:generate
+3. Миграции и тестовые данные
+   php artisan migrate --seed
+4. Запуск
+   php artisan serve
+
+**Используемые пакеты**
+- spatie/laravel-permission
+- spatie/laravel-medialibrary
+
+**Особенности реализации**
+- строгая валидация через FormRequest
+- сервисный слой для бизнес-логики
+- репозитории для работы с БД
+- ограничения на отправку заявок (anti-spam)
+- чистая структура проекта
+- минимальная логика в контроллерах
+
+---
+
+## Тестирование
+
+Проект покрыт базовыми Feature-тестами для проверки ключевого функционала:
+
+- доступ менеджера к административной панели;
+- запрет доступа обычному пользователю;
+- создание заявки через API;
+- валидация входящих данных;
+- ограничение повторной отправки заявки (не более одной в сутки);
+- изменение статуса заявки менеджером;
+- загрузка файлов к заявке.
+
+Пересоздать тестовую базу:
+php artisan migrate:fresh --env=testing
+
+Запуск тестов:
+php artisan test
