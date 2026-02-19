@@ -106,6 +106,12 @@ spatie/laravel-medialibrary
 ## API
 Все ответы API оформлены через API Resources.
 
+----
+**Для удобного просмотра всех API эндпоинтов реализована документация через Swagger UI**
+Все необходимые файлы находятся в папке `public/swagger`
+Пример запуска http://127.0.0.1:8000/swagger/swagger.html
+---
+
 **Создание заявки**
 POST /api/tickets
 Параметры:

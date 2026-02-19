@@ -1,0 +1,59 @@
+openapi: 3.0.3
+info:
+  title: SmartHead Mini CRM API
+  description: API для работы с заявками через виджет
+  version: 1.0.0
+servers:
+  - url: http://localhost:8000/api
+paths:
+  /tickets:
+    post:
+      summary: Создание новой заявки
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                customer_name:
+                  type: string
+                  example: Иван Иванов
+                customer_email:
+                  type: string
+                  format: email
+                  example: user@example.com
+                customer_phone:
+                  type: string
+                  example: "+380501234567"
+                subject:
+                  type: string
+                  example: Вопрос по продукту
+                message:
+                  type: string
+                  example: Подскажите, пожалуйста...
+      responses:
+        '201':
+          description: Заявка успешно создана
+        '400':
+          description: Ошибка валидации
+  /tickets/statistics:
+    get:
+      summary: Получение статистики заявок
+      responses:
+        '200':
+          description: Статистика успешно получена
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  today:
+                    type: integer
+                    example: 3
+                  week:
+                    type: integer
+                    example: 12
+                  month:
+                    type: integer
+                    example: 45
